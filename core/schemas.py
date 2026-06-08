@@ -1,6 +1,8 @@
 from pydantic import BaseModel, Field
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
+from datetime import datetime
 
+# Existing schemas
 class ChatRequest(BaseModel):
     """Request schema for chat endpoint."""
     text: Optional[str] = Field(None, description="Input text (if not using audio)")
@@ -54,3 +56,34 @@ class HealthCheck(BaseModel):
     status: str = Field("ok", description="Service status")
     version: str = Field("0.1.0", description="API version")
     model_loaded: bool = Field(False, description="Whether LLM model is loaded")
+
+# Memory-related schemas
+class Message(BaseModel):
+    """Represents a single message in conversation history."""
+    role: str = Field(..., description="Role: 'user' or 'assistant'")
+    content: str = Field(..., description="Message content")
+    timestamp: datetime = Field(default_factory=datetime.utcnow, description="When message was created")
+
+class ConversationContext(BaseModel):
+    """Stores conversation session and history."""
+    session_id: str = Field(..., description="Unique session identifier")
+    user_id: Optional[str] = Field(None, description="Optional user identifier")
+    conversation_history: List[Message] = Field(default_factory=list, description="List of messages in conversation")
+    context_window: int = Field(4000, description="Maximum token context window")
+    created_at: datetime = Field(default_factory=datetime.utcnow, description="Session creation time")
+    last_active: datetime = Field(default_factory=datetime.utcnow, description="Last activity timestamp")
+    metadata: Dict[str, Any] = Field(default_factory=dict, description="Additional session metadata")
+    
+    class Config:
+        json_encoders = {
+            datetime: lambda v: v.isoformat()
+        }
+
+class SessionMetadata(BaseModel):
+    """Metadata about a conversation session."""
+    session_id: str = Field(..., description="Session identifier")
+    user_id: Optional[str] = Field(None, description="Associated user ID")
+    created_at: datetime = Field(..., description="When session was created")
+    last_active: datetime = Field(..., description="Last activity timestamp")
+    message_count: int = Field(0, description="Number of messages in session")
+    estimated_tokens: int = Field(0, description="Estimated token usage")
