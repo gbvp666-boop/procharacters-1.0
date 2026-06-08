@@ -10,6 +10,7 @@ class ChatRequest(BaseModel):
     temperature: Optional[float] = Field(0.7, ge=0.0, le=1.0, description="LLM temperature")
     max_tokens: Optional[int] = Field(1000, ge=1, le=4000, description="Maximum tokens to generate")
     context: Optional[Dict[str, Any]] = Field(default_factory=dict, description="Conversation context")
+    session_id: Optional[str] = Field(None, description="Session ID for multi-turn conversations")
     
     class Config:
         json_schema_extra = {
@@ -17,7 +18,8 @@ class ChatRequest(BaseModel):
                 "text": "Hello, how are you?",
                 "return_audio": False,
                 "temperature": 0.7,
-                "max_tokens": 500
+                "max_tokens": 500,
+                "session_id": "uuid-string"
             }
         }
 
@@ -27,13 +29,17 @@ class ChatResponse(BaseModel):
     audio: Optional[str] = Field(None, description="Audio response as base64-encoded string")
     input_text: Optional[str] = Field(None, description="Transcribed or input text")
     context: Optional[Dict[str, Any]] = Field(None, description="Conversation context")
+    session_id: str = Field(..., description="Session ID for conversation tracking")
+    message_count: int = Field(0, description="Number of messages in session")
     
     class Config:
         json_schema_extra = {
             "example": {
                 "text": "I'm doing well, thank you for asking!",
                 "audio": None,
-                "input_text": "Hello, how are you?"
+                "input_text": "Hello, how are you?",
+                "session_id": "uuid-string",
+                "message_count": 2
             }
         }
 
