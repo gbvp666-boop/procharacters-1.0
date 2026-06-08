@@ -1,24 +1,160 @@
-from fastapi import APIRouter, Depends, UploadFile, File, Form, Body
-from typing import Optional, Union
+from fastapi import APIRouter, Depends, UploadFile, File, Form, Body, HTTPException
+from typing import Optional
 from core.schemas import ChatRequest, ChatResponse
 from services.chat import process_chat
+from services.memory.manager import SessionManager
+from services.memory.storage import MemoryStorage
 from api.dependencies import get_api_key
+import os
 
 router = APIRouter()
+
+# Initialize memory services
+memory_storage = MemoryStorage(
+    redis_url=os.getenv("REDIS_URL"),
+    use_redis=os.getenv("USE_REDIS", "true").lower() == "true"
+)
+session_manager = SessionManager(storage=memory_storage)
 
 @router.post("", response_model=ChatResponse)
 async def chat_endpoint(
     request: Optional[ChatRequest] = Body(None),
     text: Optional[str] = Form(None),
     audio: Optional[UploadFile] = File(None),
+    session_id: Optional[str] = Form(None),
     return_audio: Optional[bool] = Form(False),
     api_key: str = Depends(get_api_key)
 ):
-    # Handle form-data if no JSON body is provided
-    if request is None:
-        request = ChatRequest(
-            text=text,
-            return_audio=return_audio
+    """
+    Chat endpoint with conversation memory support.
+    
+    Supports both JSON and form-data inputs.
+    Automatically creates sessions or retrieves existing ones.
+    Maintains conversation history and context.
+    """
+    try:
+        # Merge JSON and form-data inputs
+        if request is None:
+            request = ChatRequest(
+                text=text,
+                return_audio=return_audio,
+                session_id=session_id
+            )
+        elif session_id:
+            request.session_id = session_id
+        
+        # Create or retrieve session
+        if request.session_id:
+            # Validate existing session
+            existing_context = await session_manager.get_session(request.session_id)
+            if not existing_context:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Invalid or expired session ID: {request.session_id}"
+                )
+            current_session_id = request.session_id
+        else:
+            # Create new session
+            current_session_id = await session_manager.create_session()
+        
+        # Store user message in memory
+        if request.text:
+            await session_manager.add_user_message(current_session_id, request.text)
+        
+        # Get conversation context for LLM
+        conversation_history = await session_manager.get_context_for_llm(current_session_id)
+        
+        # Get session metadata
+        session_stats = await session_manager.get_session_stats(current_session_id)
+        
+        # Process chat with context
+        response_text = await process_chat(
+            request=request,
+            audio=audio,
+            context=conversation_history
+        )
+        
+        # Store assistant response in memory
+        await session_manager.add_assistant_message(current_session_id, response_text)
+        
+        # Update session stats
+        updated_stats = await session_manager.get_session_stats(current_session_id)
+        
+        # Build response
+        return ChatResponse(
+            text=response_text,
+            audio=None,
+            input_text=request.text,
+            context=request.context,
+            session_id=current_session_id,
+            message_count=updated_stats["message_count"] if updated_stats else 0
         )
     
-    return await process_chat(request, audio)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error processing request: {str(e)}"
+        )
+
+
+@router.get("/sessions/{session_id}")
+async def get_session_info(
+    session_id: str,
+    api_key: str = Depends(get_api_key)
+):
+    """Get information about a specific session."""
+    try:
+        stats = await session_manager.get_session_stats(session_id)
+        if not stats:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Session not found: {session_id}"
+            )
+        return stats
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error retrieving session: {str(e)}"
+        )
+
+
+@router.delete("/sessions/{session_id}")
+async def delete_session(
+    session_id: str,
+    api_key: str = Depends(get_api_key)
+):
+    """Delete a session and clear its conversation history."""
+    try:
+        success = await session_manager.end_session(session_id)
+        if not success:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Session not found: {session_id}"
+            )
+        return {"message": f"Session {session_id} deleted successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error deleting session: {str(e)}"
+        )
+
+
+@router.post("/cleanup")
+async def cleanup_expired_sessions(
+    api_key: str = Depends(get_api_key)
+):
+    """Cleanup expired sessions."""
+    try:
+        count = await session_manager.cleanup_expired_sessions()
+        return {"cleaned_up": count, "message": f"Cleaned up {count} expired sessions"}
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error cleaning up sessions: {str(e)}"
+        )
