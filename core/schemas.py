@@ -1,19 +1,12 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, Dict, Any, List
 from datetime import datetime
 
 # Existing schemas
 class ChatRequest(BaseModel):
     """Request schema for chat endpoint."""
-    text: Optional[str] = Field(None, description="Input text (if not using audio)")
-    return_audio: bool = Field(True, description="Whether to return audio response")
-    temperature: Optional[float] = Field(0.7, ge=0.0, le=1.0, description="LLM temperature")
-    max_tokens: Optional[int] = Field(1000, ge=1, le=4000, description="Maximum tokens to generate")
-    context: Optional[Dict[str, Any]] = Field(default_factory=dict, description="Conversation context")
-    session_id: Optional[str] = Field(None, description="Session ID for multi-turn conversations")
-    
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(
+        json_schema_extra={
             "example": {
                 "text": "Hello, how are you?",
                 "return_audio": False,
@@ -22,26 +15,37 @@ class ChatRequest(BaseModel):
                 "session_id": "uuid-string"
             }
         }
+    )
+    
+    text: Optional[str] = Field(None, description="Input text (if not using audio)")
+    return_audio: bool = Field(True, description="Whether to return audio response")
+    temperature: Optional[float] = Field(0.7, ge=0.0, le=1.0, description="LLM temperature")
+    max_tokens: Optional[int] = Field(1000, ge=1, le=4000, description="Maximum tokens to generate")
+    context: Optional[Dict[str, Any]] = Field(default_factory=dict, description="Conversation context")
+    session_id: Optional[str] = Field(None, description="Session ID for multi-turn conversations")
 
 class ChatResponse(BaseModel):
     """Response schema for chat endpoint."""
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "text": "I'm doing well, thank you for asking!",
+                "audio": None,
+                "input_text": "Hello, how are you?",
+                "session_id": "uuid-string",
+                "message_count": 2,
+                "model_loaded": True
+            }
+        }
+    )
+    
     text: str = Field(..., description="Generated response text")
     audio: Optional[str] = Field(None, description="Audio response as base64-encoded string")
     input_text: Optional[str] = Field(None, description="Transcribed or input text")
     context: Optional[Dict[str, Any]] = Field(None, description="Conversation context")
     session_id: str = Field(..., description="Session ID for conversation tracking")
     message_count: int = Field(0, description="Number of messages in session")
-    
-    class Config:
-        json_schema_extra = {
-            "example": {
-                "text": "I'm doing well, thank you for asking!",
-                "audio": None,
-                "input_text": "Hello, how are you?",
-                "session_id": "uuid-string",
-                "message_count": 2
-            }
-        }
+    model_loaded: bool = Field(True, description="Whether the LLM model is loaded")
 
 class LLMRequest(BaseModel):
     """Request schema for LLM service."""
@@ -72,6 +76,12 @@ class Message(BaseModel):
 
 class ConversationContext(BaseModel):
     """Stores conversation session and history."""
+    model_config = ConfigDict(
+        json_encoders={
+            datetime: lambda v: v.isoformat()
+        }
+    )
+    
     session_id: str = Field(..., description="Unique session identifier")
     user_id: Optional[str] = Field(None, description="Optional user identifier")
     conversation_history: List[Message] = Field(default_factory=list, description="List of messages in conversation")
@@ -79,11 +89,6 @@ class ConversationContext(BaseModel):
     created_at: datetime = Field(default_factory=datetime.utcnow, description="Session creation time")
     last_active: datetime = Field(default_factory=datetime.utcnow, description="Last activity timestamp")
     metadata: Dict[str, Any] = Field(default_factory=dict, description="Additional session metadata")
-    
-    class Config:
-        json_encoders = {
-            datetime: lambda v: v.isoformat()
-        }
 
 class SessionMetadata(BaseModel):
     """Metadata about a conversation session."""

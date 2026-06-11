@@ -16,8 +16,8 @@ class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
     
     # API Configuration
-    API_KEY_SECRET: str = Field(default="dev-api-key", description="Secret API key for authentication")
-    DEBUG: bool = Field(default=False, description="Debug mode")
+    API_KEY_SECRET: str = Field(default="test-api-key", description="Secret API key for authentication")
+    DEBUG: bool = Field(default=True, description="Debug mode")
     
     # LLM Configuration
     LLM_PROVIDER: str = Field(default="openai", description="LLM provider (openai, anthropic, etc.)")

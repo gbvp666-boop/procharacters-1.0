@@ -33,9 +33,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Include routers
-app.include_router(chat.router, prefix="/chat", tags=["chat"])
-app.include_router(health.router, prefix="/health", tags=["health"])
+# Include routers with API v1 prefix
+app.include_router(chat.router, prefix="/api/v1/chat", tags=["chat"])
+app.include_router(health.router, prefix="/api/v1/health", tags=["health"])
 
 # Root endpoint
 @app.get("/")
