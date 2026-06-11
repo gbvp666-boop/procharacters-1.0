@@ -4,7 +4,11 @@ from datetime import datetime
 
 # Existing schemas
 class ChatRequest(BaseModel):
-    """Request schema for chat endpoint."""
+    """Request schema for chat endpoint.
+    
+    Use this schema to send messages to the ProCharacters API.
+    Supports text input, audio input, or conversation continuation.
+    """
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
@@ -12,17 +16,39 @@ class ChatRequest(BaseModel):
                 "return_audio": False,
                 "temperature": 0.7,
                 "max_tokens": 500,
-                "session_id": "uuid-string"
+                "session_id": "550e8400-e29b-41d4-a716-446655440000"
             }
         }
     )
     
-    text: Optional[str] = Field(None, description="Input text (if not using audio)")
-    return_audio: bool = Field(True, description="Whether to return audio response")
-    temperature: Optional[float] = Field(0.7, ge=0.0, le=1.0, description="LLM temperature")
-    max_tokens: Optional[int] = Field(1000, ge=1, le=4000, description="Maximum tokens to generate")
-    context: Optional[Dict[str, Any]] = Field(default_factory=dict, description="Conversation context")
-    session_id: Optional[str] = Field(None, description="Session ID for multi-turn conversations")
+    text: Optional[str] = Field(
+        None,
+        description="Input text message (required if not using audio input)"
+    )
+    return_audio: bool = Field(
+        False,
+        description="Whether to return audio response (requires TTS configuration)"
+    )
+    temperature: Optional[float] = Field(
+        0.7,
+        ge=0.0,
+        le=1.0,
+        description="LLM temperature for response randomness (0=deterministic, 1=creative)"
+    )
+    max_tokens: Optional[int] = Field(
+        1000,
+        ge=1,
+        le=4000,
+        description="Maximum tokens in generated response"
+    )
+    context: Optional[Dict[str, Any]] = Field(
+        default_factory=dict,
+        description="Additional conversation context metadata"
+    )
+    session_id: Optional[str] = Field(
+        None,
+        description="Session ID for multi-turn conversations (UUID format)"
+    )
 
 class ChatResponse(BaseModel):
     """Response schema for chat endpoint."""

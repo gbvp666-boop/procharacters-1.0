@@ -16,7 +16,28 @@ memory_storage = MemoryStorage(
 )
 session_manager = SessionManager(storage=memory_storage)
 
-@router.post("", response_model=ChatResponse)
+@router.post(
+    "",
+    response_model=ChatResponse,
+    tags=["Chat"],
+    summary="Send a message and get a response",
+    description="""
+Send a message to the AI and receive a response. 
+
+**Features:**
+- Supports text input with optional audio output
+- Multi-turn conversations with automatic session management
+- Customizable LLM parameters (temperature, max_tokens)
+- Context-aware responses with conversation history
+    """,
+    responses={
+        200: {
+            "description": "Successful response with generated text and session info",
+        },
+        401: {"description": "Invalid API key - provide X-API-Key header"},
+        422: {"description": "Validation error in request"}
+    }
+)
 async def chat_endpoint(
     request: Optional[ChatRequest] = Body(None),
     text: Optional[str] = Form(None),
