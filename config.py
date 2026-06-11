@@ -3,7 +3,13 @@
 import os
 from typing import Optional
 from pydantic import Field
-from pydantic_settings import BaseSettings
+
+# For Pydantic v2+, BaseSettings is in pydantic_settings
+try:
+    from pydantic_settings import BaseSettings
+except ImportError:
+    # Fallback for Pydantic v1
+    from pydantic import BaseSettings
 
 
 class Settings(BaseSettings):
