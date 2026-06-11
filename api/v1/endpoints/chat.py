@@ -67,8 +67,8 @@ async def chat_endpoint(
         # Get session metadata
         session_stats = await session_manager.get_session_stats(current_session_id)
         
-        # Process chat with context
-        response_text = await process_chat(
+        # Process chat with context (returns tuple of text and optional audio)
+        response_text, audio_data = await process_chat(
             request=request,
             audio=audio,
             context=conversation_history
@@ -83,7 +83,7 @@ async def chat_endpoint(
         # Build response
         return ChatResponse(
             text=response_text,
-            audio=None,
+            audio=audio_data,
             input_text=request.text,
             context=request.context,
             session_id=current_session_id,
