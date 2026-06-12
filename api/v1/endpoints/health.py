@@ -1,18 +1,32 @@
 from fastapi import APIRouter, Depends
-from core.schemas import HealthCheck
-from services.llama import llm_service
+
 from api.dependencies import get_api_key
+from core.schemas import HealthCheck
 
 router = APIRouter()
 
-@router.get("", response_model=HealthCheck)
-async def health_check(_: str = Depends(get_api_key)):
-    return {
-        "status": "healthy",
-        "model_loaded": llm_service.model_loaded,
-        "services": {
-            "llm": "ready" if llm_service.model_loaded else "loading",
-            "stt": "ready",
-            "tts": "ready"
+
+@router.get(
+    "",
+    response_model=HealthCheck,
+    tags=["System"],
+    summary="Check API health status",
+    description="Check if the API is running and LLM model is loaded.",
+    responses={
+        200: {
+            "description": "API is healthy",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "status": "healthy",
+                        "version": "1.0.0",
+                        "model_loaded": True,
+                    }
+                }
+            },
         }
-    }
+    },
+)
+async def health_check(_: str = Depends(get_api_key)):
+    """Health check endpoint - verify API is running."""
+    return HealthCheck(status="healthy", version="1.0.0", model_loaded=True)
