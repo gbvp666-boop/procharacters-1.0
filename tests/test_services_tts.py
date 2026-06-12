@@ -1,7 +1,9 @@
 """Tests for TTS service"""
 
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from unittest.mock import AsyncMock, patch, MagicMock
+
 from services.tts import TTSService, get_tts_service
 
 
@@ -61,7 +63,7 @@ async def test_get_tts_service_singleton():
     """Test that get_tts_service returns singleton"""
     service1 = await get_tts_service()
     service2 = await get_tts_service()
-    
+
     assert service1 is service2
 
 

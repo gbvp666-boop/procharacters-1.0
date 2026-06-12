@@ -6,7 +6,7 @@ A production-ready FastAPI-based chat API with conversation memory, multi-modal 
 
 - **Conversation Memory**: Session-based memory management with Redis support
 - **LLM Integration**: OpenAI GPT integration with context-aware responses
-- **Speech Support**: 
+- **Speech Support**:
   - STT (Speech-to-Text) via OpenAI Whisper
   - TTS (Text-to-Speech) via ElevenLabs
 - **Session Management**: Automatic session creation and lifecycle management

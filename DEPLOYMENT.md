@@ -267,7 +267,7 @@ LOG_LEVEL=INFO
    - Use environment variables or secret management services
    - Rotate keys regularly
 
-2. **API Authentication**: 
+2. **API Authentication**:
    - Use strong, random API key secrets
    - Consider implementing rate limiting
    - Use HTTPS in production

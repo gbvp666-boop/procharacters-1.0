@@ -411,7 +411,7 @@ Major version increments indicate breaking changes. Minor versions are backwards
 - Verify OpenAI API key is configured
 
 **"Request timeout"**
-- Reduce `max_tokens` 
+- Reduce `max_tokens`
 - Check network connectivity
 - Verify LLM service is responding
 

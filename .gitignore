@@ -75,3 +75,6 @@ dump.rdb
 node_modules/
 package-lock.json
 yarn.lock
+
+# Ignore nested workspace repo
+prochaar/

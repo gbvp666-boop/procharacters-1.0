@@ -247,7 +247,7 @@ If LLM responses return mock messages:
 
 - Read the [README.md](README.md) for detailed usage
 - Read the [DEPLOYMENT.md](DEPLOYMENT.md) for production setup
-- Check out the [API documentation](#) at `/docs` when running locally
+-- Check out the [API documentation](/docs) at `/docs` when running locally
 
 ## Getting Help
 

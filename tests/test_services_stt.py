@@ -1,8 +1,10 @@
 """Tests for STT service"""
 
-import pytest
-from unittest.mock import AsyncMock, patch, MagicMock
 from io import BytesIO
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+
 from services.stt import STTService, get_stt_service
 
 
@@ -39,7 +41,7 @@ async def test_stt_service_init_with_key():
 async def test_transcribe_without_api_key(stt_service, mock_audio_file):
     """Test transcribe with mock returns placeholder"""
     result = await stt_service.transcribe(mock_audio_file)
-    
+
     assert result is not None
     assert isinstance(result, str)
     assert "[Mock transcription]" in result or len(result) > 0
@@ -50,7 +52,7 @@ async def test_transcribe_with_invalid_file(stt_service):
     """Test transcribe with invalid file"""
     mock_file = MagicMock()
     mock_file.read = AsyncMock(return_value=b"")
-    
+
     result = await stt_service.transcribe(mock_file)
     assert result is not None
 
@@ -60,7 +62,7 @@ async def test_get_stt_service_singleton():
     """Test that get_stt_service returns singleton"""
     service1 = await get_stt_service()
     service2 = await get_stt_service()
-    
+
     assert service1 is service2
 
 
@@ -69,7 +71,7 @@ async def test_stt_service_error_handling(stt_service):
     """Test STT service error handling"""
     mock_file = MagicMock()
     mock_file.read = AsyncMock(side_effect=Exception("Read error"))
-    
+
     result = await stt_service.transcribe(mock_file)
     assert result is not None
     assert isinstance(result, str)

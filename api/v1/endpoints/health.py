@@ -1,8 +1,10 @@
 from fastapi import APIRouter, Depends
-from core.schemas import HealthCheck
+
 from api.dependencies import get_api_key
+from core.schemas import HealthCheck
 
 router = APIRouter()
+
 
 @router.get(
     "",
@@ -18,17 +20,13 @@ router = APIRouter()
                     "example": {
                         "status": "healthy",
                         "version": "1.0.0",
-                        "model_loaded": True
+                        "model_loaded": True,
                     }
                 }
-            }
+            },
         }
-    }
+    },
 )
 async def health_check(_: str = Depends(get_api_key)):
     """Health check endpoint - verify API is running."""
-    return HealthCheck(
-        status="healthy",
-        version="1.0.0",
-        model_loaded=True
-    )
+    return HealthCheck(status="healthy", version="1.0.0", model_loaded=True)

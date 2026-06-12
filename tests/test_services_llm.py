@@ -1,7 +1,9 @@
 """Tests for LLM service"""
 
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from unittest.mock import AsyncMock, patch, MagicMock
+
 from services.llm import LLMService, get_llm_service
 
 
@@ -32,7 +34,7 @@ async def test_generate_response_mock(llm_service):
     """Test response generation with mock"""
     messages = [{"role": "user", "content": "Hello"}]
     response = await llm_service.generate_response(messages)
-    
+
     assert response is not None
     assert isinstance(response, str)
     assert len(response) > 0
@@ -43,10 +45,9 @@ async def test_generate_response_with_system_prompt(llm_service):
     """Test response generation with system prompt"""
     messages = [{"role": "user", "content": "Who are you?"}]
     response = await llm_service.generate_response(
-        messages,
-        system_prompt="You are a helpful assistant"
+        messages, system_prompt="You are a helpful assistant"
     )
-    
+
     assert response is not None
     assert isinstance(response, str)
 
@@ -56,11 +57,9 @@ async def test_generate_response_with_custom_params(llm_service):
     """Test response with custom temperature and tokens"""
     messages = [{"role": "user", "content": "Hi"}]
     response = await llm_service.generate_response(
-        messages,
-        temperature=0.5,
-        max_tokens=100
+        messages, temperature=0.5, max_tokens=100
     )
-    
+
     assert response is not None
 
 
@@ -77,7 +76,7 @@ async def test_mock_response_with_greeting(llm_service):
     """Test mock response recognizes greetings"""
     messages = [{"role": "user", "content": "hello world"}]
     response = await llm_service.generate_response(messages)
-    
+
     # Should return greeting-related response
     assert len(response) > 0
 
@@ -87,7 +86,7 @@ async def test_get_llm_service_singleton():
     """Test that get_llm_service returns singleton"""
     service1 = await get_llm_service()
     service2 = await get_llm_service()
-    
+
     assert service1 is service2
 
 
@@ -96,7 +95,7 @@ async def test_llm_service_handles_exception():
     """Test LLM service gracefully handles errors"""
     service = LLMService(api_key=None)
     messages = [{"role": "user", "content": "test"}]
-    
+
     # Should not raise exception even without API key
     response = await service.generate_response(messages)
     assert response is not None

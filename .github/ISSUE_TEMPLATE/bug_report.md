@@ -11,9 +11,9 @@ assignees: ''
 
 ## Steps to Reproduce
 <!-- How to reproduce the issue -->
-1. 
-2. 
-3. 
+1.
+2.
+3.
 
 ## Expected Behavior
 <!-- What should happen -->
@@ -22,8 +22,8 @@ assignees: ''
 <!-- What actually happens -->
 
 ## Environment
-- Python Version: 
-- OS: 
+- Python Version:
+- OS:
 - ProCharacters Version:
 
 ## Error/Logs
