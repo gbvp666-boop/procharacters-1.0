@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
 from core.schemas import ConversationContext, Message
@@ -43,25 +43,25 @@ class SessionManager:
             context = self.active_sessions[session_id]
 
             # Check for timeout
-            elapsed = (datetime.utcnow() - context.last_active).total_seconds()
+            elapsed = (datetime.now(timezone.utc) - context.last_active).total_seconds()
             if elapsed > self.session_timeout:
                 await self.end_session(session_id)
                 return None
 
             # Update last active time
-            context.last_active = datetime.utcnow()
+            context.last_active = datetime.now(timezone.utc)
             return context
 
         # Try to load from storage
         context = await self.storage.get_context(session_id)
         if context:
             # Check timeout on retrieved context
-            elapsed = (datetime.utcnow() - context.last_active).total_seconds()
+            elapsed = (datetime.now(timezone.utc) - context.last_active).total_seconds()
             if elapsed > self.session_timeout:
                 await self.storage.delete_context(session_id)
                 return None
 
-            context.last_active = datetime.utcnow()
+            context.last_active = datetime.now(timezone.utc)
             self.active_sessions[session_id] = context
             return context
 
@@ -75,7 +75,7 @@ class SessionManager:
 
         message = Message(role="user", content=content)
         context.conversation_history.append(message)
-        context.last_active = datetime.utcnow()
+        context.last_active = datetime.now(timezone.utc)
 
         # Manage context window
         await self._manage_context(context)
@@ -91,7 +91,7 @@ class SessionManager:
 
         message = Message(role="assistant", content=content)
         context.conversation_history.append(message)
-        context.last_active = datetime.utcnow()
+        context.last_active = datetime.now(timezone.utc)
 
         # Manage context window
         await self._manage_context(context)
@@ -171,7 +171,7 @@ class SessionManager:
 
     async def cleanup_expired_sessions(self) -> int:
         """Clean up expired active sessions."""
-        current_time = datetime.utcnow()
+        current_time = datetime.now(timezone.utc)
         expired_sessions = []
 
         for sid, context in self.active_sessions.items():

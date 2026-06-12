@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -108,7 +108,8 @@ class Message(BaseModel):
     role: str = Field(..., description="Role: 'user' or 'assistant'")
     content: str = Field(..., description="Message content")
     timestamp: datetime = Field(
-        default_factory=datetime.utcnow, description="When message was created"
+        default_factory=lambda: datetime.now(timezone.utc),
+        description="When message was created",
     )
 
 
@@ -124,10 +125,12 @@ class ConversationContext(BaseModel):
     )
     context_window: int = Field(4000, description="Maximum token context window")
     created_at: datetime = Field(
-        default_factory=datetime.utcnow, description="Session creation time"
+        default_factory=lambda: datetime.now(timezone.utc),
+        description="Session creation time",
     )
     last_active: datetime = Field(
-        default_factory=datetime.utcnow, description="Last activity timestamp"
+        default_factory=lambda: datetime.now(timezone.utc),
+        description="Last activity timestamp",
     )
     metadata: Dict[str, Any] = Field(
         default_factory=dict, description="Additional session metadata"

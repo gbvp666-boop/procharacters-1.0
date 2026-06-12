@@ -1,5 +1,5 @@
 import os
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional, Tuple
 
 import redis
@@ -38,7 +38,8 @@ class MemoryStorage:
             else:
                 self.in_memory_store[key] = {
                     "data": data,
-                    "expires_at": datetime.utcnow() + timedelta(seconds=self.ttl),
+                    "expires_at": datetime.now(timezone.utc)
+                    + timedelta(seconds=self.ttl),
                 }
             return True
         except Exception as e:
@@ -57,7 +58,7 @@ class MemoryStorage:
             else:
                 if key in self.in_memory_store:
                     item = self.in_memory_store[key]
-                    if datetime.utcnow() < item["expires_at"]:
+                    if datetime.now(timezone.utc) < item["expires_at"]:
                         return ConversationContext.model_validate_json(item["data"])
                     else:
                         del self.in_memory_store[key]
@@ -73,7 +74,7 @@ class MemoryStorage:
             context = await self.get_context(session_id)
             if context:
                 context.conversation_history.append(message)
-                context.last_active = datetime.utcnow()
+                context.last_active = datetime.now(timezone.utc)
                 await self.save_context(context)
                 return True
             return False
@@ -126,7 +127,7 @@ class MemoryStorage:
             expired_keys = [
                 key
                 for key, item in self.in_memory_store.items()
-                if datetime.utcnow() >= item["expires_at"]
+                if datetime.now(timezone.utc) >= item["expires_at"]
             ]
             for key in expired_keys:
                 del self.in_memory_store[key]
@@ -159,7 +160,7 @@ class MemoryStorage:
                 return allowed, remaining, reset
 
             # In-memory fallback
-            now = datetime.utcnow()
+            now = datetime.now(timezone.utc)
             entry = self._rate_counters.get(key)
             if not entry or now >= entry["expires_at"]:
                 # reset counter
